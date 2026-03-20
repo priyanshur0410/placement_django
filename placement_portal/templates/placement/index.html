@@ -1,0 +1,77 @@
+{% extends "placement/base.html" %}
+{% block title %}Home – Campus Placement Portal{% endblock %}
+{% block content %}
+<section class="hero-section">
+  <div class="hero-bg-shapes">
+    <div class="hero-shape shape-1"></div>
+    <div class="hero-shape shape-2"></div>
+    <div class="hero-shape shape-3"></div>
+  </div>
+  <div class="container position-relative">
+    <div class="row align-items-center min-vh-85 py-5">
+      <div class="col-lg-6">
+        <span class="badge-pill mb-4">🎓 Placement Season 2025–26</span>
+        <h1 class="hero-title">Your Career<br/>Starts <span class="text-gradient">Right Here</span></h1>
+        <p class="hero-subtitle">The official placement management platform — connecting talented students with top recruiters. Seamlessly. Securely. Smartly.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="{% url 'register_student' %}" class="btn btn-primary btn-lg px-4"><i class="bi bi-mortarboard me-2"></i>Student Register</a>
+          <a href="{% url 'register_company' %}" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-building me-2"></i>Company Register</a>
+        </div>
+        <div class="mt-5 d-flex gap-4 flex-wrap">
+          <div class="hero-stat"><span class="stat-number">{{ total_students }}</span><span class="stat-label">Students</span></div>
+          <div class="hero-stat"><span class="stat-number">{{ total_companies }}</span><span class="stat-label">Companies</span></div>
+          <div class="hero-stat"><span class="stat-number">{{ total_placed }}</span><span class="stat-label">Placed</span></div>
+          <div class="hero-stat"><span class="stat-number">{{ active_jobs }}</span><span class="stat-label">Live Jobs</span></div>
+        </div>
+      </div>
+      <div class="col-lg-5 ms-lg-auto d-none d-lg-block">
+        <div class="hero-card-stack">
+          <div class="hero-card card-1">
+            <div class="d-flex align-items-center gap-3">
+              <div class="hc-icon bg-success-soft"><i class="bi bi-check-circle-fill text-success"></i></div>
+              <div><div class="fw-700 small">Offer Letter Sent</div><div class="text-muted smaller">Priya S. → TechCorp India</div></div>
+            </div>
+          </div>
+          <div class="hero-card card-2">
+            <div class="d-flex align-items-center gap-3">
+              <div class="hc-icon bg-primary-soft"><i class="bi bi-briefcase-fill text-primary"></i></div>
+              <div><div class="fw-700 small">New Job Posted</div><div class="text-muted smaller">Software Engineer – ₹12 LPA</div></div>
+            </div>
+          </div>
+          <div class="hero-card card-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="hc-icon bg-warning-soft"><i class="bi bi-person-badge-fill text-warning"></i></div>
+              <div><div class="fw-700 small">Shortlisted</div><div class="text-muted smaller">Round 2 Interview Scheduled</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-6 section-light">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <span class="section-tag">Process</span>
+      <h2 class="section-title">How It Works</h2>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-4"><div class="process-card text-center"><div class="process-number">01</div><div class="process-icon"><i class="bi bi-person-plus-fill"></i></div><h5 class="fw-700 mt-3">Register &amp; Build Profile</h5><p class="text-muted small">Create your profile with CGPA, skills, and upload your resume.</p></div></div>
+      <div class="col-md-4"><div class="process-card text-center"><div class="process-number">02</div><div class="process-icon"><i class="bi bi-search-heart"></i></div><h5 class="fw-700 mt-3">Explore &amp; Apply</h5><p class="text-muted small">Browse approved openings filtered by your eligibility and apply instantly.</p></div></div>
+      <div class="col-md-4"><div class="process-card text-center"><div class="process-number">03</div><div class="process-icon"><i class="bi bi-trophy-fill"></i></div><h5 class="fw-700 mt-3">Get Placed</h5><p class="text-muted small">Track status, get shortlisted, and land your dream offer!</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section py-6">
+  <div class="container text-center">
+    <h2 class="cta-title mb-3">Ready to Begin?</h2>
+    <p class="cta-subtitle mb-4">Join hundreds of students already using the portal</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{% url 'register_student' %}" class="btn btn-light btn-lg px-4 fw-600"><i class="bi bi-mortarboard me-2"></i>Student Sign Up</a>
+      <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4 fw-600"><i class="bi bi-box-arrow-in-right me-2"></i>Login</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

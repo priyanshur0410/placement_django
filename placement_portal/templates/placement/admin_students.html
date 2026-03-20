@@ -1,0 +1,63 @@
+{% extends "placement/base.html" %}
+{% block title %}Manage Students – Admin{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="dash-header">
+    <div class="container-fluid px-4">
+      <div class="d-flex align-items-center justify-content-between py-4">
+        <div>
+          <h2 class="fw-800 mb-1">Students</h2>
+          <p class="text-muted mb-0">{{ students.count }} student(s) registered</p>
+        </div>
+        <form class="d-flex gap-2" method="GET">
+          <input type="search" name="search" class="form-control form-control-sm" placeholder="Search name, roll no, dept…" value="{{ search }}"/>
+          <button class="btn btn-primary btn-sm px-3"><i class="bi bi-search"></i></button>
+          {% if search %}<a href="{% url 'admin_students' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x"></i></a>{% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid px-4 py-4">
+    <div class="dash-card">
+      <div class="dash-card-body p-0">
+        {% if students %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Name</th><th>Roll No.</th><th>Department</th><th>Batch</th><th>CGPA</th><th>Email</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {% for s in students %}
+              <tr>
+                <td class="text-muted small">{{ forloop.counter }}</td>
+                <td class="fw-600">{{ s.full_name }}</td>
+                <td><code>{{ s.roll_number }}</code></td>
+                <td>{{ s.department }}</td>
+                <td>{{ s.batch_year }}</td>
+                <td>
+                  <span class="badge {% if s.cgpa >= 8 %}bg-success{% elif s.cgpa >= 6 %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ s.cgpa }}</span>
+                </td>
+                <td class="small text-muted">{{ s.user.email }}</td>
+                <td>
+                  {% if s.is_placed %}<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Placed</span>
+                  {% else %}<span class="badge bg-secondary">Active</span>{% endif %}
+                </td>
+                <td>
+                  <form method="POST" action="{% url 'admin_delete_student' s.pk %}" onsubmit="return confirm('Delete {{ s.full_name }}?')">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5"><i class="bi bi-people"></i><p>No students found{% if search %} for "{{ search }}"{% endif %}.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

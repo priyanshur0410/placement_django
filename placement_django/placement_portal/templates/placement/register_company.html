@@ -1,0 +1,88 @@
+{% extends "placement/base.html" %}
+{% block title %}Company Registration – Placement Portal{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-left d-none d-lg-flex" style="background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)">
+    <div class="auth-left-inner text-white text-center p-5">
+      <div class="mb-4" style="font-size:4rem"><i class="bi bi-building-fill"></i></div>
+      <h2 class="fw-800 mb-3">Hire Top Talent</h2>
+      <p class="opacity-75">Register your company to access our pool of skilled graduates.</p>
+      <div class="mt-5 d-flex flex-column gap-3">
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>Post unlimited job openings</div>
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>Filter by CGPA &amp; department</div>
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>Shortlist &amp; hire seamlessly</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right d-flex align-items-center justify-content-center p-4 py-5">
+    <div class="auth-form-box w-100" style="max-width:520px">
+      <div class="mb-4"><a href="{% url 'login' %}" class="text-muted small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to Login</a></div>
+      <h3 class="fw-800 mb-1">Company Registration</h3>
+      <p class="text-muted mb-4">Register your organisation on the placement portal</p>
+
+      {% if form.errors %}
+      <div class="alert alert-danger py-2 small">
+        {% for field in form %}{% for error in field.errors %}<div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>{% endfor %}{% endfor %}
+        {% for error in form.non_field_errors %}<div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{% url 'register_company' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-600">Company Name <span class="text-danger">*</span></label>
+            {{ form.company_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Industry</label>
+            {{ form.industry }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Website</label>
+            {{ form.website }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">HR Contact Name</label>
+            {{ form.hr_contact_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">HR Phone</label>
+            {{ form.hr_phone }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600">Company Description</label>
+            {{ form.description }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600">Login Email <span class="text-danger">*</span></label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-envelope-fill input-icon"></i>
+              <input type="email" name="email" class="form-control ps-5" placeholder="hr@company.com" required
+                     value="{{ form.email.value|default:'' }}"/>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Password <span class="text-danger">*</span></label>
+            {{ form.password }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Confirm Password <span class="text-danger">*</span></label>
+            {{ form.confirm_password }}
+          </div>
+        </div>
+        <div class="alert alert-info small mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          After registration, the admin will review and approve your account before you can post jobs.
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg fw-700 mt-3">
+          <i class="bi bi-building-check me-2"></i>Register Company
+        </button>
+      </form>
+      <p class="text-center mt-3 small text-muted">
+        Already registered? <a href="{% url 'login' %}" class="text-primary fw-600">Login here</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

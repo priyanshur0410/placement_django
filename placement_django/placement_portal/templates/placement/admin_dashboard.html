@@ -1,0 +1,128 @@
+{% extends "placement/base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="dash-header">
+    <div class="container-fluid px-4">
+      <div class="d-flex align-items-center justify-content-between py-4">
+        <div>
+          <h2 class="fw-800 mb-1">Admin Dashboard</h2>
+          <p class="text-muted mb-0">Training &amp; Placement Officer — Overview</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'admin_report' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bar-chart me-1"></i>Reports</a>
+          <a href="{% url 'admin_jobs' %}" class="btn btn-primary btn-sm"><i class="bi bi-briefcase me-1"></i>Review Jobs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid px-4 py-4">
+    <!-- KPIs -->
+    <div class="row g-4 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+          <div class="kpi-value">{{ total_students }}</div>
+          <div class="kpi-label">Total Students</div>
+          <a href="{% url 'admin_students' %}" class="kpi-link">View all →</a>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-green">
+          <div class="kpi-icon"><i class="bi bi-building-fill"></i></div>
+          <div class="kpi-value">{{ total_companies }}</div>
+          <div class="kpi-label">Approved Companies</div>
+          <a href="{% url 'admin_companies' %}" class="kpi-link">View all →</a>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-gold">
+          <div class="kpi-icon"><i class="bi bi-trophy-fill"></i></div>
+          <div class="kpi-value">{{ total_placed }}</div>
+          <div class="kpi-label">Students Placed</div>
+          <a href="{% url 'admin_report' %}" class="kpi-link">View report →</a>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-red">
+          <div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
+          <div class="kpi-value">{{ pending_jobs }}</div>
+          <div class="kpi-label">Jobs Pending Approval</div>
+          <a href="{% url 'admin_jobs' %}" class="kpi-link">Review →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Recent Placements -->
+      <div class="col-lg-8">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h5 class="fw-700 mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Recent Placements</h5>
+          </div>
+          <div class="dash-card-body p-0">
+            {% if recent_placements %}
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Student</th><th>Company</th><th>Role</th><th>Package</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                  {% for p in recent_placements %}
+                  <tr>
+                    <td class="fw-600">{{ p.student.full_name }}</td>
+                    <td>{{ p.company.company_name }}</td>
+                    <td><span class="badge bg-primary-soft text-primary">{{ p.job.title }}</span></td>
+                    <td class="fw-700 text-success">{% if p.package_lpa %}₹{{ p.package_lpa }} LPA{% else %}—{% endif %}</td>
+                    <td class="text-muted small">{{ p.created_at|date:"d M Y" }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-5"><i class="bi bi-inbox"></i><p>No placements recorded yet.</p></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Actions -->
+      <div class="col-lg-4">
+        <div class="dash-card h-100">
+          <div class="dash-card-header">
+            <h5 class="fw-700 mb-0"><i class="bi bi-bell-fill text-danger me-2"></i>Pending Actions</h5>
+          </div>
+          <div class="dash-card-body">
+            <div class="action-item d-flex align-items-center gap-3 mb-3">
+              <div class="action-badge bg-danger-soft"><i class="bi bi-building text-danger"></i></div>
+              <div class="flex-grow-1">
+                <div class="fw-600 small">Company Approvals</div>
+                <div class="text-muted smaller">{{ pending_companies }} pending</div>
+              </div>
+              <a href="{% url 'admin_companies' %}" class="btn btn-sm btn-outline-danger">Review</a>
+            </div>
+            <div class="action-item d-flex align-items-center gap-3 mb-3">
+              <div class="action-badge bg-warning-soft"><i class="bi bi-briefcase text-warning"></i></div>
+              <div class="flex-grow-1">
+                <div class="fw-600 small">Job Approvals</div>
+                <div class="text-muted smaller">{{ pending_jobs }} pending</div>
+              </div>
+              <a href="{% url 'admin_jobs' %}" class="btn btn-sm btn-outline-warning">Review</a>
+            </div>
+            <hr/>
+            <h6 class="fw-700 mb-3">Quick Links</h6>
+            <div class="d-grid gap-2">
+              <a href="{% url 'admin_students' %}" class="btn btn-outline-primary btn-sm text-start"><i class="bi bi-people me-2"></i>Manage Students</a>
+              <a href="{% url 'admin_companies' %}" class="btn btn-outline-secondary btn-sm text-start"><i class="bi bi-building me-2"></i>Manage Companies</a>
+              <a href="{% url 'admin_report' %}" class="btn btn-outline-success btn-sm text-start"><i class="bi bi-bar-chart me-2"></i>Placement Reports</a>
+              <a href="/admin/" class="btn btn-outline-dark btn-sm text-start"><i class="bi bi-gear me-2"></i>Django Admin Panel</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

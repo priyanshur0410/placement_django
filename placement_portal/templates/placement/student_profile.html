@@ -1,0 +1,68 @@
+{% extends "placement/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="dash-header">
+    <div class="container-fluid px-4">
+      <div class="py-4"><h2 class="fw-800 mb-1">My Profile</h2><p class="text-muted mb-0">Keep your profile updated for better job matches</p></div>
+    </div>
+  </div>
+  <div class="container-fluid px-4 py-4">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="dash-card text-center">
+          <div class="dash-card-body">
+            <div class="profile-avatar large mb-3">{{ student.full_name.0 }}</div>
+            <h5 class="fw-700">{{ student.full_name }}</h5>
+            <p class="text-muted mb-0">{{ student.roll_number }}</p>
+            <p class="text-muted">{{ student.department }} | {{ student.batch_year }}</p>
+            <div class="d-flex gap-2 justify-content-center mt-3 flex-wrap">
+              <span class="badge bg-primary-soft text-primary fs-6 px-3">CGPA: {{ student.cgpa }}</span>
+              {% if student.is_placed %}<span class="badge bg-success">Placed</span>{% endif %}
+            </div>
+            {% if student.resume %}
+            <div class="mt-4 p-3 rounded bg-light">
+              <i class="bi bi-file-earmark-pdf text-danger fs-3"></i>
+              <div class="small fw-600 mt-1">Resume Uploaded</div>
+              <div class="smaller text-muted">{{ student.resume.name }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="dash-card">
+          <div class="dash-card-header"><h5 class="fw-700 mb-0">Update Profile</h5></div>
+          <div class="dash-card-body">
+            {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-3">
+              {% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+            </div>
+            {% endif %}
+            <form method="POST" action="{% url 'student_profile' %}" enctype="multipart/form-data">
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-12"><label class="form-label fw-600">Full Name</label><input type="text" class="form-control" value="{{ student.full_name }}" disabled/></div>
+                <div class="col-md-6"><label class="form-label fw-600">CGPA</label>{{ form.cgpa }}</div>
+                <div class="col-md-6"><label class="form-label fw-600">Phone Number</label>{{ form.phone }}</div>
+                <div class="col-12">
+                  <label class="form-label fw-600">Skills</label>
+                  {{ form.skills }}
+                  <div class="form-text">Separate with commas: Python, Java, SQL, React…</div>
+                </div>
+                <div class="col-12"><label class="form-label fw-600">Address</label>{{ form.address }}</div>
+                <div class="col-12">
+                  <label class="form-label fw-600">Upload Resume</label>
+                  {{ form.resume }}
+                  <div class="form-text">Accepted: PDF, DOC, DOCX. Max 5 MB.</div>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary mt-4 px-4 fw-700"><i class="bi bi-save me-2"></i>Save Changes</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

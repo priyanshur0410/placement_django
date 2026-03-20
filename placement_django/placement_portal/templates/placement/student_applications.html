@@ -1,0 +1,51 @@
+{% extends "placement/base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="dash-header">
+    <div class="container-fluid px-4">
+      <div class="py-4 d-flex justify-content-between align-items-center">
+        <div><h2 class="fw-800 mb-1">My Applications</h2><p class="text-muted mb-0">{{ apps.count }} application(s) submitted</p></div>
+        <a href="{% url 'student_jobs' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>Apply More</a>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid px-4 py-4">
+    {% if apps %}
+    <div class="row g-4">
+      {% for a in apps %}
+      <div class="col-md-6 col-xl-4">
+        <div class="application-card h-100">
+          <div class="app-card-top">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="company-logo-placeholder sm">{{ a.job.company.company_name.0 }}</div>
+              <div><div class="fw-700">{{ a.job.company.company_name }}</div><div class="text-muted small">{{ a.job.company.industry|default:"" }}</div></div>
+            </div>
+            <h6 class="fw-700 mb-1">{{ a.job.title }}</h6>
+            <div class="d-flex gap-2 flex-wrap mb-2">
+              <span class="badge {% if a.job.job_type == 'Full-Time' %}bg-primary{% elif a.job.job_type == 'Internship' %}bg-info text-dark{% else %}bg-secondary{% endif %}">{{ a.job.job_type }}</span>
+              {% if a.job.location %}<span class="badge bg-light text-dark"><i class="bi bi-geo-alt me-1"></i>{{ a.job.location }}</span>{% endif %}
+            </div>
+            {% if a.job.salary_lpa %}<div class="fw-700 text-success small">₹{{ a.job.salary_lpa }} LPA</div>{% endif %}
+          </div>
+          <div class="app-card-bottom">
+            <div class="d-flex justify-content-between align-items-center">
+              <div><div class="smaller text-muted">Applied on</div><div class="small fw-600">{{ a.applied_at|date:"d M Y" }}</div></div>
+              <span class="status-badge status-{{ a.status }}">{{ a.get_status_display }}</span>
+            </div>
+            {% if a.remarks %}<div class="mt-2 p-2 bg-light rounded small"><strong>Remarks:</strong> {{ a.remarks }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state py-6">
+      <i class="bi bi-send"></i><h5>No Applications Yet</h5>
+      <p class="text-muted">You haven't applied for any jobs yet.</p>
+      <a href="{% url 'student_jobs' %}" class="btn btn-primary mt-2">Browse Jobs</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "placement/base.html" %}
+{% block title %}Login – Placement Portal{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-left d-none d-lg-flex">
+    <div class="auth-left-inner text-white text-center p-5">
+      <div class="mb-4" style="font-size:4rem"><i class="bi bi-mortarboard-fill"></i></div>
+      <h2 class="fw-800 mb-3">Welcome Back!</h2>
+      <p class="opacity-75">Log in to access your placement dashboard.</p>
+      <div class="mt-5 d-flex flex-column gap-3">
+        <div class="auth-info-card"><i class="bi bi-shield-check-fill me-2 text-success"></i>Secure Session</div>
+        <div class="auth-info-card"><i class="bi bi-bell-fill me-2 text-warning"></i>Real-time Updates</div>
+        <div class="auth-info-card"><i class="bi bi-bar-chart-fill me-2 text-info"></i>Live Placement Stats</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right d-flex align-items-center justify-content-center p-4">
+    <div class="auth-form-box w-100" style="max-width:420px">
+      <div class="mb-4"><a href="{% url 'index' %}" class="text-muted small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to Home</a></div>
+      <h3 class="fw-800 mb-1">Sign In</h3>
+      <p class="text-muted mb-4">Enter your credentials to continue</p>
+      <form method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-600">Email Address</label>
+          <div class="input-icon-wrap">
+            <i class="bi bi-envelope-fill input-icon"></i>
+            <input type="email" name="email" class="form-control form-control-lg ps-5" placeholder="you@university.edu" required/>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-600">Password</label>
+          <div class="input-icon-wrap">
+            <i class="bi bi-lock-fill input-icon"></i>
+            <input type="password" name="password" id="pwInput" class="form-control form-control-lg ps-5" placeholder="••••••••" required/>
+            <button type="button" class="btn-toggle-pw" onclick="togglePw()"><i class="bi bi-eye" id="eyeIcon"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg fw-700"><i class="bi bi-box-arrow-in-right me-2"></i>Login</button>
+      </form>
+      <div class="divider my-4"><span>New here?</span></div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'register_student' %}" class="btn btn-outline-primary flex-fill btn-sm py-2 fw-600"><i class="bi bi-mortarboard me-1"></i>Student</a>
+        <a href="{% url 'register_company' %}" class="btn btn-outline-secondary flex-fill btn-sm py-2 fw-600"><i class="bi bi-building me-1"></i>Company</a>
+      </div>
+      <p class="text-center mt-4 small text-muted">Admin? Use your superuser credentials.</p>
+    </div>
+  </div>
+</div>
+<script>
+function togglePw(){
+  const i=document.getElementById('pwInput'),e=document.getElementById('eyeIcon');
+  i.type=i.type==='password'?'text':'password';
+  e.className=i.type==='password'?'bi bi-eye':'bi bi-eye-slash';
+}
+</script>
+{% endblock %}

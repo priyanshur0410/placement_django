@@ -1,0 +1,84 @@
+{% extends "placement/base.html" %}
+{% block title %}Student Registration – Placement Portal{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-left d-none d-lg-flex">
+    <div class="auth-left-inner text-white text-center p-5">
+      <div class="mb-4" style="font-size:4rem"><i class="bi bi-mortarboard-fill"></i></div>
+      <h2 class="fw-800 mb-3">Start Your Journey</h2>
+      <p class="opacity-75">Register to access placement opportunities at top companies.</p>
+      <div class="mt-5 d-flex flex-column gap-3">
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>View eligible jobs automatically</div>
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>Upload &amp; manage your resume</div>
+        <div class="auth-info-card"><i class="bi bi-check2-circle me-2 text-success"></i>Track every application</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right d-flex align-items-center justify-content-center p-4 py-5">
+    <div class="auth-form-box w-100" style="max-width:520px">
+      <div class="mb-4"><a href="{% url 'login' %}" class="text-muted small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to Login</a></div>
+      <h3 class="fw-800 mb-1">Student Registration</h3>
+      <p class="text-muted mb-4">Create your placement profile</p>
+
+      {% if form.errors %}
+      <div class="alert alert-danger py-2 small">
+        {% for field in form %}{% for error in field.errors %}<div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>{% endfor %}{% endfor %}
+        {% for error in form.non_field_errors %}<div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{% url 'register_student' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-600">Full Name <span class="text-danger">*</span></label>
+            {{ form.full_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Roll Number <span class="text-danger">*</span></label>
+            {{ form.roll_number }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Batch Year <span class="text-danger">*</span></label>
+            {{ form.batch_year }}
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-600">Department <span class="text-danger">*</span></label>
+            {{ form.department }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-600">CGPA <span class="text-danger">*</span></label>
+            {{ form.cgpa }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600">Email Address <span class="text-danger">*</span></label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-envelope-fill input-icon"></i>
+              <input type="email" name="email" class="form-control ps-5" placeholder="ravi@university.edu" required
+                     value="{{ form.email.value|default:'' }}"/>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Password <span class="text-danger">*</span></label>
+            {{ form.password }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Confirm Password <span class="text-danger">*</span></label>
+            {{ form.confirm_password }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600">Phone Number</label>
+            {{ form.phone }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg fw-700 mt-4">
+          <i class="bi bi-person-check-fill me-2"></i>Register as Student
+        </button>
+      </form>
+      <p class="text-center mt-3 small text-muted">
+        Already registered? <a href="{% url 'login' %}" class="text-primary fw-600">Login here</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

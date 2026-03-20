@@ -1,0 +1,62 @@
+{% extends "placement/base.html" %}
+{% block title %}Available Jobs{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="dash-header">
+    <div class="container-fluid px-4">
+      <div class="py-4">
+        <h2 class="fw-800 mb-1">Job Openings</h2>
+        <p class="text-muted mb-0">Jobs matching your CGPA ({{ student.cgpa }}) — {{ jobs.count }} available</p>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid px-4 py-4">
+    <div class="row g-4">
+      {% for j in jobs %}
+      <div class="col-md-6 col-xl-4">
+        <div class="job-card h-100 {% if j.pk in applied_ids %}job-applied{% endif %}">
+          <div class="job-card-header">
+            <div class="d-flex align-items-start justify-content-between gap-2">
+              <div class="company-logo-placeholder sm">{{ j.company.company_name.0 }}</div>
+              <span class="badge {% if j.job_type == 'Full-Time' %}bg-primary{% elif j.job_type == 'Internship' %}bg-info text-dark{% else %}bg-secondary{% endif %} ms-auto">{{ j.job_type }}</span>
+            </div>
+            <h6 class="fw-700 mt-3 mb-0">{{ j.title }}</h6>
+            <div class="text-muted small">{{ j.company.company_name }}</div>
+            {% if j.company.industry %}<div class="smaller text-muted">{{ j.company.industry }}</div>{% endif %}
+          </div>
+          <div class="job-card-body">
+            <div class="job-meta-row"><i class="bi bi-geo-alt-fill text-primary"></i><span>{{ j.location|default:"Location TBD" }}</span></div>
+            <div class="job-meta-row"><i class="bi bi-currency-rupee text-success"></i><span class="fw-700 text-success">{% if j.salary_lpa %}₹{{ j.salary_lpa }} LPA{% else %}CTC Not Disclosed{% endif %}</span></div>
+            <div class="job-meta-row"><i class="bi bi-award-fill text-warning"></i><span>Min CGPA: <strong>{{ j.min_cgpa }}</strong></span></div>
+            {% if j.deadline %}<div class="job-meta-row"><i class="bi bi-calendar-event text-danger"></i><span>Deadline: <strong>{{ j.deadline|date:"d M Y" }}</strong></span></div>{% endif %}
+            {% if j.openings %}<div class="job-meta-row"><i class="bi bi-people-fill text-info"></i><span>{{ j.openings }} opening(s)</span></div>{% endif %}
+            {% if j.description %}<p class="small text-muted mt-2 mb-0 line-clamp-3">{{ j.description }}</p>{% endif %}
+          </div>
+          <div class="job-card-footer">
+            {% if j.pk in applied_ids %}
+            <button class="btn btn-success w-100 btn-sm" disabled><i class="bi bi-check-circle me-1"></i>Applied</button>
+            {% else %}
+            <form method="POST" action="{% url 'student_apply' j.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-primary w-100 btn-sm fw-600" onclick="return confirm('Apply for {{ j.title }} at {{ j.company.company_name }}?')">
+                <i class="bi bi-send me-1"></i>Apply Now
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="empty-state py-6">
+          <i class="bi bi-briefcase"></i>
+          <h5>No eligible jobs found</h5>
+          <p class="text-muted">Check back later or update your CGPA in your profile.</p>
+          <a href="{% url 'student_profile' %}" class="btn btn-outline-primary mt-2">Update Profile</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
