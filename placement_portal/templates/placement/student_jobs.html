@@ -1,24 +1,92 @@
 {% extends "placement/base.html" %}
 {% block title %}Available Jobs{% endblock %}
+
+{% block extra_css %}
+<style>
+.external-job-card { border-left: 3px solid #10b981; }
+.external-job-card:hover { border-color: #10b981; box-shadow: 0 8px 24px rgba(16,185,129,.15); }
+.company-logo-img { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; padding: 2px; flex-shrink: 0; }
+.section-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .65rem 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.posted-chip { font-size: .7rem; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 999px; }
+.benefit-chip { font-size: .68rem; background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.remote-badge { font-size: .68rem; background: #eff6ff; color: #1d4ed8; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="dashboard-wrapper">
+
   <div class="dash-header">
     <div class="container-fluid px-4">
       <div class="py-4">
         <h2 class="fw-800 mb-1">Job Openings</h2>
-        <p class="text-muted mb-0">Jobs matching your CGPA ({{ student.cgpa }}) — {{ jobs.count }} available</p>
+        <p class="text-muted mb-0">
+          Campus jobs + Real-time jobs &nbsp;|&nbsp;
+          CGPA: <strong>{{ student.cgpa }}</strong> &nbsp;|&nbsp;
+          Department: <strong>{{ student.department }}</strong>
+        </p>
       </div>
     </div>
   </div>
+
   <div class="container-fluid px-4 py-4">
-    <div class="row g-4">
-      {% for j in jobs %}
+
+    <!-- SEARCH BAR -->
+    <form method="GET" class="row g-3 mb-4 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label fw-600 small">Search Jobs</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-search input-icon"></i>
+          <input type="text" name="q" class="form-control ps-5"
+                 placeholder="Role, skill, company, location…"
+                 value="{{ search_q }}"/>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-600 small">Job Type</label>
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          <option value="Full-Time"  {% if job_type == 'Full-Time'  %}selected{% endif %}>Full-Time</option>
+          <option value="Internship" {% if job_type == 'Internship' %}selected{% endif %}>Internship</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill fw-600">
+          <i class="bi bi-search me-1"></i>Search
+        </button>
+        {% if search_q or job_type %}
+        <a href="{% url 'student_jobs' %}" class="btn btn-outline-secondary px-3">
+          <i class="bi bi-x-lg"></i>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- API ERROR -->
+    {% if api_error %}
+    <div class="alert alert-warning small mb-4 d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>{{ api_error }}
+    </div>
+    {% endif %}
+
+    <!-- ══ SECTION 1: CAMPUS JOBS ══ -->
+    <div class="section-bar">
+      <span class="badge bg-primary px-3 py-2"><i class="bi bi-mortarboard-fill me-1"></i>Campus Portal</span>
+      <span class="fw-700">College Jobs</span>
+      <span class="badge bg-light text-dark border ms-auto">{{ total_college }} job{{ total_college|pluralize }}</span>
+    </div>
+
+    <div class="row g-4 mb-5">
+      {% for j in college_jobs %}
       <div class="col-md-6 col-xl-4">
         <div class="job-card h-100 {% if j.pk in applied_ids %}job-applied{% endif %}">
           <div class="job-card-header">
             <div class="d-flex align-items-start justify-content-between gap-2">
               <div class="company-logo-placeholder sm">{{ j.company.company_name.0 }}</div>
-              <span class="badge {% if j.job_type == 'Full-Time' %}bg-primary{% elif j.job_type == 'Internship' %}bg-info text-dark{% else %}bg-secondary{% endif %} ms-auto">{{ j.job_type }}</span>
+              <div class="d-flex gap-1 flex-wrap justify-content-end">
+                <span class="badge bg-primary-soft text-primary"><i class="bi bi-mortarboard me-1"></i>Campus</span>
+                <span class="badge {% if j.job_type == 'Full-Time' %}bg-primary{% elif j.job_type == 'Internship' %}bg-info text-dark{% else %}bg-secondary{% endif %}">{{ j.job_type }}</span>
+              </div>
             </div>
             <h6 class="fw-700 mt-3 mb-0">{{ j.title }}</h6>
             <div class="text-muted small">{{ j.company.company_name }}</div>
@@ -29,7 +97,7 @@
             <div class="job-meta-row"><i class="bi bi-currency-rupee text-success"></i><span class="fw-700 text-success">{% if j.salary_lpa %}₹{{ j.salary_lpa }} LPA{% else %}CTC Not Disclosed{% endif %}</span></div>
             <div class="job-meta-row"><i class="bi bi-award-fill text-warning"></i><span>Min CGPA: <strong>{{ j.min_cgpa }}</strong></span></div>
             {% if j.deadline %}<div class="job-meta-row"><i class="bi bi-calendar-event text-danger"></i><span>Deadline: <strong>{{ j.deadline|date:"d M Y" }}</strong></span></div>{% endif %}
-            {% if j.openings %}<div class="job-meta-row"><i class="bi bi-people-fill text-info"></i><span>{{ j.openings }} opening(s)</span></div>{% endif %}
+            {% if j.openings %}<div class="job-meta-row"><i class="bi bi-people-fill text-info"></i><span>{{ j.openings }} Opening(s)</span></div>{% endif %}
             {% if j.description %}<p class="small text-muted mt-2 mb-0 line-clamp-3">{{ j.description }}</p>{% endif %}
           </div>
           <div class="job-card-footer">
@@ -48,15 +116,87 @@
       </div>
       {% empty %}
       <div class="col-12">
-        <div class="empty-state py-6">
-          <i class="bi bi-briefcase"></i>
-          <h5>No eligible jobs found</h5>
-          <p class="text-muted">Check back later or update your CGPA in your profile.</p>
-          <a href="{% url 'student_profile' %}" class="btn btn-outline-primary mt-2">Update Profile</a>
+        <div class="empty-state py-4">
+          <i class="bi bi-mortarboard"></i>
+          <p class="text-muted">{% if search_q %}"{{ search_q }}" ke liye koi campus job nahi mili.{% else %}Abhi koi campus job available nahi hai.{% endif %}</p>
         </div>
       </div>
       {% endfor %}
     </div>
+
+    <!-- ══ SECTION 2: REAL WORLD JOBS (API) ══ -->
+    <div class="section-bar">
+      <span class="badge bg-success px-3 py-2"><i class="bi bi-globe me-1"></i>Live</span>
+      <span class="fw-700">Real-World Jobs</span>
+      <span class="badge bg-light text-dark border">{{ total_external }} job{{ total_external|pluralize }}</span>
+      <span class="posted-chip ms-1">Powered by JSearch API</span>
+    </div>
+
+    <div class="row g-4">
+      {% for j in external_jobs %}
+      <div class="col-md-6 col-xl-4">
+        <div class="job-card external-job-card h-100">
+          <div class="job-card-header">
+            <div class="d-flex align-items-start justify-content-between gap-2">
+              {% if j.logo %}
+              <img src="{{ j.logo }}" alt="{{ j.company }}" class="company-logo-img"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+              <div class="company-logo-placeholder sm" style="display:none">{{ j.company.0 }}</div>
+              {% else %}
+              <div class="company-logo-placeholder sm">{{ j.company.0 }}</div>
+              {% endif %}
+              <div class="d-flex gap-1 flex-wrap justify-content-end">
+                <span class="badge bg-success-soft text-success"><i class="bi bi-globe me-1"></i>Live</span>
+                {% if j.is_remote %}<span class="remote-badge">🌐 Remote</span>{% endif %}
+                <span class="badge {% if 'Full' in j.job_type %}bg-primary{% elif 'Intern' in j.job_type %}bg-info text-dark{% elif 'Part' in j.job_type %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ j.job_type }}</span>
+              </div>
+            </div>
+            <h6 class="fw-700 mt-3 mb-0">{{ j.title }}</h6>
+            <div class="text-muted small">{{ j.company }}</div>
+          </div>
+          <div class="job-card-body">
+            {% if j.location %}
+            <div class="job-meta-row"><i class="bi bi-geo-alt-fill text-primary"></i><span>{{ j.location }}</span></div>
+            {% endif %}
+            <div class="job-meta-row">
+              <i class="bi bi-currency-rupee text-success"></i>
+              <span class="fw-700 {% if j.salary != 'Not Disclosed' %}text-success{% else %}text-muted{% endif %}">{{ j.salary }}</span>
+            </div>
+            {% if j.posted_at %}
+            <div class="job-meta-row"><i class="bi bi-clock text-muted"></i><span class="posted-chip">{{ j.posted_at }}</span></div>
+            {% endif %}
+            {% if j.publisher %}
+            <div class="job-meta-row"><i class="bi bi-share text-muted"></i><span class="text-muted small">via {{ j.publisher }}</span></div>
+            {% endif %}
+            {% if j.description %}<p class="small text-muted mt-2 mb-0 line-clamp-3">{{ j.description }}</p>{% endif %}
+            {% if j.benefits %}
+            <div class="d-flex flex-wrap gap-1 mt-2">
+              {% for b in j.benefits %}
+              <span class="benefit-chip">{% if b == 'health_insurance' %}🏥 Health{% elif b == 'paid_time_off' %}🏖️ PTO{% elif b == 'dental_coverage' %}🦷 Dental{% else %}✅ {{ b|title }}{% endif %}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="job-card-footer">
+            <a href="{{ j.apply_link }}" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-success w-100 btn-sm fw-600">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Apply on Company Site
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      {% if not api_error %}
+      <div class="col-12">
+        <div class="empty-state py-4">
+          <i class="bi bi-globe"></i>
+          <p class="text-muted">{% if search_q %}"{{ search_q }}" ke liye koi live job nahi mili.{% else %}Abhi koi live job load nahi hui.{% endif %}</p>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+
   </div>
 </div>
 {% endblock %}

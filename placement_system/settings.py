@@ -119,3 +119,4 @@ MESSAGE_TAGS = {
     messages.WARNING: 'warning',
     messages.ERROR:   'danger',
 }
+JSEARCH_API_KEY = 'fcd05f2b0dmsh574bac81f9daf8dp15b64fjsn3b40125661aa'

@@ -8,11 +8,13 @@ from django.contrib.auth       import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib            import messages
-from django.db.models          import Count, Avg, Max, Min
+from django.db.models          import Count, Avg, Max, Min, Q
 from django.utils              import timezone
 from django.http               import HttpResponseForbidden
+from django.conf               import settings
 from functools                 import wraps
 from datetime                  import date
+import requests
 
 from .models  import Student, Company, Job, Application, Placement
 from .forms   import (LoginForm, StudentRegistrationForm, CompanyRegistrationForm,
@@ -73,7 +75,6 @@ def user_login(request):
     if request.method == 'POST':
         email    = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
-        # Django uses username — we store email as username
         user = authenticate(request, username=email, password=password)
         if user:
             login(request, user)
@@ -95,7 +96,6 @@ def register_student(request):
     form = StudentRegistrationForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         d = form.cleaned_data
-        # Create Django User
         user = User.objects.create_user(
             username   = d['email'],
             email      = d['email'],
@@ -103,7 +103,6 @@ def register_student(request):
             first_name = d['full_name'].split()[0],
             last_name  = ' '.join(d['full_name'].split()[1:]) if len(d['full_name'].split()) > 1 else '',
         )
-        # Create Student profile
         Student.objects.create(
             user        = user,
             full_name   = d['full_name'],
@@ -198,7 +197,7 @@ def admin_students(request):
 def admin_delete_student(request, pk):
     if request.method == 'POST':
         student = get_object_or_404(Student, pk=pk)
-        student.user.delete()   # cascades to student
+        student.user.delete()
         messages.success(request, 'Student deleted.')
     return redirect('admin_students')
 
@@ -258,7 +257,6 @@ def admin_reject_job(request, pk):
 
 @admin_required
 def admin_report(request):
-    # Placements by department
     dept_stats = Placement.objects.values(
         'student__department'
     ).annotate(
@@ -266,7 +264,6 @@ def admin_report(request):
         avg_pkg=Avg('package_lpa')
     ).order_by('-placed')
 
-    # Top companies
     company_stats = Placement.objects.values(
         'company__company_name'
     ).annotate(
@@ -274,7 +271,6 @@ def admin_report(request):
         max_pkg=Max('package_lpa')
     ).order_by('-hires')[:10]
 
-    # Overall summary
     summary = Placement.objects.aggregate(
         total=Count('id'),
         avg_pkg=Avg('package_lpa'),
@@ -330,29 +326,172 @@ def student_profile(request):
                   {'student': student, 'form': form})
 
 
+# ── Helper: Salary Format ────────────────────────────────────
+
+def _format_salary(job):
+    """JSearch API salary ko readable format mein convert karo."""
+    min_s  = job.get('job_min_salary')
+    max_s  = job.get('job_max_salary')
+    period = job.get('job_salary_period') or ''
+
+    if not min_s and not max_s:
+        return 'Not Disclosed'
+
+    if period == 'YEAR':
+        if min_s and max_s:
+            if min_s > 10000:
+                min_l = round(min_s / 100000, 1)
+                max_l = round(max_s / 100000, 1)
+                return f"₹{min_l}–{max_l} LPA" if min_l >= 1 else f"${int(min_s):,}–${int(max_s):,}/yr"
+            return f"${int(min_s):,}–${int(max_s):,}/yr"
+        elif min_s:
+            lpa = round(min_s / 100000, 1)
+            return f"₹{lpa}+ LPA" if lpa >= 1 else f"${int(min_s):,}+/yr"
+
+    elif period == 'MONTH':
+        if min_s and max_s:
+            return f"₹{int(min_s):,}–{int(max_s):,}/mo"
+        return f"₹{int(min_s):,}+/mo" if min_s else 'Not Disclosed'
+
+    elif period == 'HOUR':
+        if min_s and max_s:
+            return f"${min_s:.0f}–${max_s:.0f}/hr"
+        return f"${min_s:.0f}+/hr" if min_s else 'Not Disclosed'
+
+    return 'Not Disclosed'
+
+
+# ── Student Jobs (College + API) ─────────────────────────────
+
 @student_required
 def student_jobs(request):
-    student = request.user.student
-    today   = date.today()
+    student  = request.user.student
+    today    = date.today()
+    search_q = request.GET.get('q', '').strip()
+    job_type = request.GET.get('type', '').strip()
 
-    # Jobs student is eligible for (deadline is null OR in the future)
-    from django.db.models import Q
-    jobs = Job.objects.filter(
+    # ── 1. College Portal Jobs ───────────────────────────────
+    college_jobs = Job.objects.filter(
         status='approved',
         min_cgpa__lte=student.cgpa,
     ).filter(
         Q(deadline__isnull=True) | Q(deadline__gte=today)
     ).select_related('company').order_by('-posted_at')
 
-    # Mark which ones the student already applied for
+    # Search filter
+    if search_q:
+        college_jobs = college_jobs.filter(
+            Q(title__icontains=search_q) |
+            Q(company__company_name__icontains=search_q) |
+            Q(location__icontains=search_q)
+        )
+
+    # Job type filter
+    if job_type:
+        college_jobs = college_jobs.filter(job_type=job_type)
+
+    # Applied job IDs
     applied_ids = set(
         Application.objects.filter(student=student).values_list('job_id', flat=True)
     )
 
+    # ── 2. JSearch API — Real World Jobs ────────────────────
+    external_jobs = []
+    api_error     = None
+
+    try:
+        # Smart query banao
+        if search_q:
+            query = f"{search_q} jobs India"
+        elif student.skills:
+            top_skill = student.skills.split(',')[0].strip()
+            query = f"{top_skill} {student.department} jobs India"
+        else:
+            query = f"{student.department} fresher jobs India"
+
+        # Employment type map
+        emp_map  = {'Full-Time': 'FULLTIME', 'Internship': 'INTERN'}
+        emp_type = emp_map.get(job_type, '')
+
+        headers = {
+            "X-RapidAPI-Key":  getattr(settings, 'JSEARCH_API_KEY', ''),
+            "X-RapidAPI-Host": "jsearch.p.rapidapi.com"
+        }
+        params = {
+            "query":       query,
+            "page":        "1",
+            "num_pages":   "1",
+            "country":     "in",
+            "date_posted": "month",
+        }
+        if emp_type:
+            params["employment_types"] = emp_type
+
+        resp = requests.get(
+            "https://jsearch.p.rapidapi.com/search",
+            headers=headers,
+            params=params,
+            timeout=8
+        )
+
+        if resp.status_code == 200:
+            for job in resp.json().get('data', [])[:12]:
+                # Job type display
+                emp_types = job.get('job_employment_types', [])
+                if   'FULLTIME'    in emp_types: disp_type = 'Full-Time'
+                elif 'INTERN'      in emp_types: disp_type = 'Internship'
+                elif 'PARTTIME'    in emp_types: disp_type = 'Part-Time'
+                elif 'CONTRACTOR'  in emp_types: disp_type = 'Contract'
+                else: disp_type = job.get('job_employment_type', 'Full-Time')
+
+                # Location
+                city  = job.get('job_city') or ''
+                state = job.get('job_state') or ''
+                loc   = f"{city}, {state}" if city and state else city or job.get('job_country', 'India')
+
+                # Description — clean
+                desc = (job.get('job_description') or '').replace('\n', ' ').strip()
+                desc = desc[:250] + '...' if len(desc) > 250 else desc
+
+                external_jobs.append({
+                    'title':       job.get('job_title', 'N/A'),
+                    'company':     job.get('employer_name', 'N/A'),
+                    'logo':        job.get('employer_logo', ''),
+                    'location':    loc,
+                    'job_type':    disp_type,
+                    'salary':      _format_salary(job),
+                    'description': desc,
+                    'apply_link':  job.get('job_apply_link', '#'),
+                    'posted_at':   job.get('job_posted_at', ''),
+                    'is_remote':   job.get('job_is_remote', False),
+                    'publisher':   job.get('job_publisher', ''),
+                    'benefits':    job.get('job_benefits') or [],
+                })
+
+        elif resp.status_code == 429:
+            api_error = "API daily limit khatam. Kal dobara try karo."
+        elif resp.status_code == 403:
+            api_error = "API Key galat hai. settings.py mein JSEARCH_API_KEY check karo."
+        else:
+            api_error = f"API Error {resp.status_code}. College jobs dekho abhi."
+
+    except requests.exceptions.Timeout:
+        api_error = "External jobs timeout. College jobs dekho."
+    except requests.exceptions.ConnectionError:
+        api_error = "Connection issue. College jobs dekho."
+    except Exception:
+        api_error = "External jobs abhi available nahi hain."
+
     return render(request, 'placement/student_jobs.html', {
-        'jobs':        jobs,
-        'student':     student,
-        'applied_ids': applied_ids,
+        'college_jobs':   college_jobs,
+        'external_jobs':  external_jobs,
+        'student':        student,
+        'applied_ids':    applied_ids,
+        'search_q':       search_q,
+        'job_type':       job_type,
+        'api_error':      api_error,
+        'total_college':  college_jobs.count(),
+        'total_external': len(external_jobs),
     })
 
 
@@ -362,12 +501,10 @@ def student_apply(request, pk):
         student = request.user.student
         job     = get_object_or_404(Job, pk=pk, status='approved')
 
-        # Check eligibility
         if float(student.cgpa) < float(job.min_cgpa):
             messages.error(request, 'You are not eligible for this job.')
             return redirect('student_jobs')
 
-        # Prevent duplicate application
         if Application.objects.filter(job=job, student=student).exists():
             messages.warning(request, 'You have already applied for this job.')
             return redirect('student_jobs')
@@ -458,7 +595,6 @@ def company_applications(request, pk):
 def company_update_application(request, pk):
     application = get_object_or_404(Application, pk=pk)
 
-    # Verify this application belongs to the company
     if application.job.company != request.user.company:
         return HttpResponseForbidden()
 
@@ -467,15 +603,14 @@ def company_update_application(request, pk):
         if form.is_valid():
             app = form.save()
 
-            # If selected → create placement record
             if app.status == 'selected':
                 package = request.POST.get('package_lpa') or None
                 Placement.objects.get_or_create(
                     application=app,
                     defaults={
-                        'student':    app.student,
-                        'company':    app.job.company,
-                        'job':        app.job,
+                        'student':     app.student,
+                        'company':     app.job.company,
+                        'job':         app.job,
                         'package_lpa': package,
                         'offer_date':  date.today(),
                     }
